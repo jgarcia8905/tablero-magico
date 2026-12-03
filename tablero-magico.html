@@ -1,0 +1,1069 @@
+<meta charset="UTF-8">
+<title>Tablero Mágico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#2E2A4A;
+    --paper:#FFFBF2;
+    --cream:#F5E6C8;
+    --gold:#F2A93B;
+    --coral:#F0665F;
+    --forest:#3F7D5C;
+    --sky:#6FB7C9;
+    --berry:#B5538C;
+
+    --square-light:#F5E6C8;
+    --square-dark:#4C3F7A;
+
+    --bg:var(--paper);
+    --surface:#FFFFFF;
+    --surface-2:#FBF2DD;
+    --text:var(--ink);
+    --muted:#8178A0;
+    --border:#E8D9B5;
+    --shadow: 0 10px 24px -8px rgba(46,42,74,0.25);
+  }
+
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#17132A;
+      --surface:#211C3A;
+      --surface-2:#271F44;
+      --text:#F3ECDD;
+      --muted:#A99FC7;
+      --border:#352B57;
+      --shadow: 0 10px 28px -8px rgba(0,0,0,0.55);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#17132A;
+    --surface:#211C3A;
+    --surface-2:#271F44;
+    --text:#F3ECDD;
+    --muted:#A99FC7;
+    --border:#352B57;
+    --shadow: 0 10px 28px -8px rgba(0,0,0,0.55);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Quicksand','Trebuchet MS',system-ui,sans-serif;
+    min-height:100%;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2{
+    font-family:'Baloo 2','Segoe UI Rounded',system-ui,sans-serif;
+    text-wrap:balance;
+    margin:0;
+    color:var(--text);
+  }
+  button{font-family:inherit;}
+  button:focus-visible, .piece-node:focus-visible{
+    outline:3px solid var(--sky);
+    outline-offset:2px;
+  }
+
+  #app{max-width:640px;margin:0 auto;padding:16px 16px 48px;}
+
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:10px;padding:6px 2px 18px;
+  }
+  .brand{display:flex;align-items:center;gap:8px;}
+  .brand-icon{font-size:28px;color:var(--berry);}
+  .brand-name{font-family:'Baloo 2';font-weight:700;font-size:20px;letter-spacing:0.2px;}
+  .stat-pill{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:999px;
+    padding:6px 14px;
+    font-weight:700;
+    font-size:14px;
+    box-shadow:var(--shadow);
+    white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+
+  .screen[hidden]{display:none;}
+
+  .hero{padding:4px 4px 6px;}
+  .hero h1{font-size:26px;font-weight:700;}
+  .hero .sub{margin:6px 0 0;color:var(--muted);font-size:15px;font-weight:600;}
+
+  .kingdom-banner{
+    margin:18px 2px;
+    background:linear-gradient(135deg,var(--gold),var(--coral));
+    color:#2E2008;
+    border-radius:16px;
+    padding:14px 18px;
+    font-family:'Baloo 2';
+    font-weight:700;
+    text-align:center;
+    box-shadow:var(--shadow);
+  }
+
+  .path{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    gap:22px;
+    padding:22px 4px 8px;
+  }
+  .path::before{
+    content:"";
+    position:absolute;
+    left:50%;
+    top:10px;
+    bottom:10px;
+    width:0;
+    border-left:3px dashed var(--border);
+    z-index:0;
+  }
+  .piece-node{
+    position:relative;
+    z-index:1;
+    width:78%;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:12px 14px;
+    cursor:pointer;
+    text-align:left;
+    box-shadow:var(--shadow);
+    transition:transform .15s ease;
+  }
+  .piece-node:hover{transform:translateY(-2px);}
+  .piece-node:nth-child(odd){align-self:flex-start;}
+  .piece-node:nth-child(even){align-self:flex-end;}
+
+  .node-glyph{
+    font-size:38px;
+    line-height:1;
+    width:52px;
+    text-align:center;
+    text-shadow:
+      1px 1px 0 var(--paper), -1px -1px 0 var(--paper),
+      1px -1px 0 var(--paper), -1px 1px 0 var(--paper);
+    flex:none;
+  }
+  .node-body{display:flex;flex-direction:column;gap:4px;min-width:0;}
+  .node-name{font-family:'Baloo 2';font-weight:700;font-size:17px;}
+  .node-stars{font-size:15px;letter-spacing:2px;}
+  .star-on{color:var(--gold);}
+  .star-off{color:var(--border);}
+
+  .footer{display:flex;justify-content:center;padding-top:28px;}
+  .link-btn{
+    background:none;border:none;color:var(--muted);
+    font-weight:600;font-size:13px;cursor:pointer;
+    text-decoration:underline;padding:6px;
+  }
+
+  /* ---- game screen ---- */
+  .game-hud{display:flex;align-items:center;gap:12px;padding:4px 2px 10px;}
+  .back-btn{
+    flex:none;width:40px;height:40px;border-radius:12px;
+    border:1px solid var(--border);background:var(--surface);
+    color:var(--text);font-size:18px;cursor:pointer;box-shadow:var(--shadow);
+  }
+  .piece-id{display:flex;align-items:center;gap:10px;flex:1;min-width:0;}
+  .piece-glyph-small{
+    font-size:30px;
+    text-shadow:
+      1px 1px 0 var(--paper), -1px -1px 0 var(--paper),
+      1px -1px 0 var(--paper), -1px 1px 0 var(--paper);
+  }
+  .piece-name{font-family:'Baloo 2';font-weight:700;font-size:18px;}
+  .round-dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;max-width:160px;}
+  .round-dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--border);
+    flex:none;
+  }
+  .round-dot.done{background:var(--gold);}
+  .round-dot.current{box-shadow:0 0 0 3px color-mix(in srgb, var(--sky) 45%, transparent);background:var(--sky);}
+
+  .blurb{
+    margin:4px 2px 10px;
+    font-weight:600;
+    font-size:15px;
+    color:var(--muted);
+  }
+
+  .obstacle-note[hidden]{display:none;}
+  .obstacle-note{
+    display:inline-block;
+    margin:0 2px 16px;
+    padding:6px 12px;
+    border-radius:999px;
+    background:color-mix(in srgb, var(--coral) 18%, var(--surface));
+    border:1px solid color-mix(in srgb, var(--coral) 35%, var(--border));
+    color:var(--text);
+    font-weight:700;
+    font-size:13px;
+  }
+
+  .board-wrap{display:flex;justify-content:center;}
+  .board-frame{
+    display:grid;
+    grid-template-columns:18px 1fr;
+    grid-template-rows:1fr 18px;
+    width:min(92vw,440px);
+    gap:4px;
+  }
+  .ranks{
+    grid-column:1;grid-row:1;
+    display:flex;flex-direction:column;justify-content:space-around;
+    align-items:center;
+  }
+  .files{
+    grid-column:2;grid-row:2;
+    display:flex;justify-content:space-around;
+  }
+  .ranks span, .files span{font-size:11px;color:var(--muted);font-weight:700;}
+
+  .board{
+    grid-column:2;grid-row:1;
+    position:relative;
+    aspect-ratio:1;
+    display:grid;
+    grid-template-columns:repeat(8,1fr);
+    grid-template-rows:repeat(8,1fr);
+    border-radius:10px;
+    overflow:hidden;
+    box-shadow:var(--shadow);
+    border:3px solid var(--surface-2);
+  }
+  .square{
+    position:relative;
+    border:none;
+    padding:0;
+    margin:0;
+    cursor:default;
+  }
+  .square.light{background:var(--square-light);}
+  .square.dark{background:var(--square-dark);}
+  .square.legal{cursor:pointer;}
+  .square.legal::after{
+    content:"";
+    position:absolute;
+    inset:18%;
+    border-radius:50%;
+    background:var(--sky);
+    opacity:0.55;
+    animation:pulse-legal 1.3s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .square.legal::after{animation:none;}
+  }
+  .square.target .target-star{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:min(6.5vw,28px);
+    color:var(--gold);
+    text-shadow:
+      1px 1px 0 var(--ink), -1px -1px 0 var(--ink),
+      1px -1px 0 var(--ink), -1px 1px 0 var(--ink);
+    animation:star-glow 1.6s ease-in-out infinite;
+    pointer-events:none;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .square.target .target-star{animation:none;}
+  }
+  .square.capture-target .capture-piece{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:min(6.5vw,28px);
+    color:var(--gold);
+    text-shadow:
+      1px 1px 0 var(--ink), -1px -1px 0 var(--ink),
+      1px -1px 0 var(--ink), -1px 1px 0 var(--ink);
+    animation:star-glow 1.6s ease-in-out infinite;
+    pointer-events:none;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .square.capture-target .capture-piece{animation:none;}
+  }
+  .square.obstacle .obstacle-piece{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:min(6vw,26px);
+    color:var(--muted);
+    opacity:0.9;
+    text-shadow:
+      1px 1px 0 var(--paper), -1px -1px 0 var(--paper),
+      1px -1px 0 var(--paper), -1px 1px 0 var(--paper);
+    pointer-events:none;
+  }
+
+  .piece-token{
+    position:absolute;
+    top:0;left:0;
+    width:12.5%;
+    height:12.5%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:none;
+    border:none;
+    padding:0;
+    margin:0;
+    font:inherit;
+    line-height:1;
+    cursor:pointer;
+    transition:transform .4s cubic-bezier(.3,1.4,.4,1);
+    z-index:2;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .piece-token{transition:none;}
+  }
+  .token-glyph{
+    display:inline-block;
+    font-size:min(8vw,34px);
+    line-height:1;
+    text-shadow:
+      1.5px 1.5px 0 var(--paper), -1.5px -1.5px 0 var(--paper),
+      1.5px -1.5px 0 var(--paper), -1.5px 1.5px 0 var(--paper);
+    filter:drop-shadow(0 3px 3px rgba(0,0,0,0.25));
+  }
+  .piece-token.selectable .token-glyph{
+    animation:piece-call 1.1s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .piece-token.selectable .token-glyph{animation:none;}
+  }
+
+  .hint{text-align:center;color:var(--muted);font-weight:600;font-size:13px;margin-top:14px;}
+
+  /* ---- overlay ---- */
+  .overlay{
+    position:fixed;inset:0;
+    background:rgba(23,19,42,0.55);
+    display:flex;align-items:center;justify-content:center;
+    padding:20px;
+    z-index:10;
+  }
+  .overlay[hidden]{display:none;}
+  .overlay-card{
+    position:relative;
+    background:var(--surface);
+    border-radius:20px;
+    padding:28px 26px 24px;
+    text-align:center;
+    max-width:320px;
+    box-shadow:0 20px 50px -10px rgba(0,0,0,0.4);
+    z-index:1;
+  }
+  .overlay-emoji{font-size:44px;margin-bottom:6px;}
+  .overlay-card h2{font-size:22px;margin-bottom:6px;}
+  .overlay-card p{color:var(--muted);font-weight:600;margin:0 0 18px;}
+  .primary-btn{
+    background:var(--coral);
+    color:#fff;
+    border:none;
+    border-radius:12px;
+    padding:12px 22px;
+    font-family:'Baloo 2';
+    font-weight:700;
+    font-size:16px;
+    cursor:pointer;
+    box-shadow:0 6px 14px -4px rgba(240,102,95,0.6);
+  }
+  .primary-btn:hover{filter:brightness(1.05);}
+
+  .confetti-layer{position:absolute;inset:0;overflow:hidden;border-radius:20px;pointer-events:none;}
+  .confetti-piece{
+    position:absolute;
+    top:-10%;
+    width:8px;height:14px;
+    opacity:0.9;
+    animation:confetti-fall 1.6s ease-in forwards;
+  }
+
+  /* ---- confirm modal ---- */
+  .confirm{
+    position:fixed;inset:0;
+    background:rgba(23,19,42,0.55);
+    display:flex;align-items:center;justify-content:center;
+    padding:20px;z-index:20;
+  }
+  .confirm[hidden]{display:none;}
+  .confirm-card{
+    background:var(--surface);border-radius:16px;padding:22px;
+    max-width:300px;text-align:center;box-shadow:0 20px 50px -10px rgba(0,0,0,0.4);
+  }
+  .confirm-card p{font-weight:700;margin:0 0 16px;}
+  .confirm-actions{display:flex;gap:10px;justify-content:center;}
+  .danger-btn{
+    background:var(--coral);color:#fff;border:none;border-radius:10px;
+    padding:9px 16px;font-weight:700;cursor:pointer;
+  }
+  .ghost-btn{
+    background:none;border:1px solid var(--border);color:var(--text);
+    border-radius:10px;padding:9px 16px;font-weight:700;cursor:pointer;
+  }
+
+  @keyframes pulse-legal{
+    0%,100%{transform:scale(0.85);opacity:0.4;}
+    50%{transform:scale(1.05);opacity:0.75;}
+  }
+  @keyframes star-glow{
+    0%,100%{filter:drop-shadow(0 0 2px rgba(242,169,59,0.3));}
+    50%{filter:drop-shadow(0 0 8px rgba(242,169,59,0.9));}
+  }
+  @keyframes piece-call{
+    0%,100%{
+      transform:scale(1);
+      filter:drop-shadow(0 3px 3px rgba(0,0,0,0.25)) drop-shadow(0 0 2px rgba(255,255,255,0.3));
+    }
+    50%{
+      transform:scale(1.18);
+      filter:drop-shadow(0 3px 3px rgba(0,0,0,0.25)) drop-shadow(0 0 10px rgba(255,255,255,0.95));
+    }
+  }
+  @keyframes confetti-fall{
+    0%{transform:translateY(0) rotate(0deg);opacity:1;}
+    100%{transform:translateY(340px) rotate(360deg);opacity:0;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .confetti-piece{display:none;}
+  }
+</style>
+
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon">♞</span><span class="brand-name">Tablero Mágico</span></div>
+    <div class="stat-pill" id="totalStars">⭐ 0/18</div>
+  </header>
+
+  <main>
+    <section id="home" class="screen">
+      <div class="hero">
+        <h1>Aprende a mover las piezas</h1>
+        <p class="sub">Toca una pieza para empezar su aventura.</p>
+      </div>
+      <div class="kingdom-banner" id="kingdomBanner" hidden>
+        👑 ¡Conquistaste el Reino del Ajedrez! 👑
+      </div>
+      <nav class="path" id="piecePath" aria-label="Piezas de ajedrez"></nav>
+    </section>
+
+    <section id="game" class="screen" hidden>
+      <div class="game-hud">
+        <button class="back-btn" id="backBtn" aria-label="Volver al reino">←</button>
+        <div class="piece-id">
+          <span class="piece-glyph-small" id="hudGlyph"></span>
+          <div>
+            <div class="piece-name" id="hudName"></div>
+            <div class="round-dots" id="roundDots"></div>
+          </div>
+        </div>
+        <div class="stat-pill" id="pieceStars">⭐ 0/3</div>
+      </div>
+      <p class="blurb" id="blurb"></p>
+      <p class="obstacle-note" id="obstacleNote" hidden></p>
+      <div class="board-wrap">
+        <div class="board-frame">
+          <div class="ranks" id="ranks"></div>
+          <div class="board" id="board"></div>
+          <div class="files" id="files"></div>
+        </div>
+      </div>
+      <p class="hint" id="hintText">Toca la pieza para ver a dónde puede ir 👉</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <button class="link-btn" id="resetBtn">Reiniciar progreso</button>
+  </footer>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="overlay-card">
+    <div class="confetti-layer" id="confettiLayer"></div>
+    <div class="overlay-emoji" id="overlayEmoji">🎉</div>
+    <h2 id="overlayTitle">¡Lo lograste!</h2>
+    <p id="overlayText">Ganaste una estrella</p>
+    <button class="primary-btn" id="overlayBtn">Siguiente</button>
+  </div>
+</div>
+
+<div class="confirm" id="confirmModal" hidden>
+  <div class="confirm-card">
+    <p>¿Borrar todas las estrellas ganadas?</p>
+    <div class="confirm-actions">
+      <button id="confirmYes" class="danger-btn">Sí, borrar</button>
+      <button id="confirmNo" class="ghost-btn">No</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "tablero-magico-progress";
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var NUM_LEVELS = 10;
+  var OBSTACLE_START = 6;
+
+  function inBounds(r,c){return r>=0 && r<8 && c>=0 && c<8;}
+
+  function isObstacle(r,c,obstacles){
+    return obstacles.some(function(o){ return o[0]===r && o[1]===c; });
+  }
+
+  function slideMoves(r,c,dirs,obstacles){
+    var out=[];
+    dirs.forEach(function(d){
+      var rr=r+d[0], cc=c+d[1];
+      while(inBounds(rr,cc)){
+        if(isObstacle(rr,cc,obstacles)) break;
+        out.push([rr,cc]);
+        rr+=d[0]; cc+=d[1];
+      }
+    });
+    return out;
+  }
+
+  function rookMoves(r,c,obstacles){
+    return slideMoves(r,c,[[0,1],[0,-1],[1,0],[-1,0]],obstacles);
+  }
+  function bishopMoves(r,c,obstacles){
+    return slideMoves(r,c,[[1,1],[1,-1],[-1,1],[-1,-1]],obstacles);
+  }
+  function queenMoves(r,c,obstacles){ return rookMoves(r,c,obstacles).concat(bishopMoves(r,c,obstacles)); }
+  function kingMoves(r,c,obstacles){
+    var out=[];
+    for(var dr=-1;dr<=1;dr++){
+      for(var dc=-1;dc<=1;dc++){
+        if(dr===0 && dc===0) continue;
+        if(inBounds(r+dr,c+dc) && !isObstacle(r+dr,c+dc,obstacles)) out.push([r+dr,c+dc]);
+      }
+    }
+    return out;
+  }
+  function knightMoves(r,c){
+    // El Caballo salta por encima de cualquier pieza: los obstáculos no lo detienen.
+    var deltas=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+    var out=[];
+    deltas.forEach(function(d){
+      if(inBounds(r+d[0],c+d[1])) out.push([r+d[0],c+d[1]]);
+    });
+    return out;
+  }
+  function pawnMoves(r,c,obstacles){
+    // El Peón avanza recto solo si el paso está libre, y captura en diagonal
+    // únicamente cuando hay alguien justo ahí (como en el ajedrez real).
+    var out=[];
+    if(inBounds(r-1,c) && !isObstacle(r-1,c,obstacles)) out.push([r-1,c]);
+    if(inBounds(r-1,c-1) && isObstacle(r-1,c-1,obstacles)) out.push([r-1,c-1]);
+    if(inBounds(r-1,c+1) && isObstacle(r-1,c+1,obstacles)) out.push([r-1,c+1]);
+    return out;
+  }
+
+  var PIECES = [
+    {
+      id:"peon", name:"Peón", symbol:"♙", color:"var(--forest)",
+      blurb:"El Peón camina derechito hacia adelante, paso a paso.",
+      moves:pawnMoves,
+      levels:[
+        {start:[6,3],target:[5,3]},
+        {start:[6,3],target:[4,3]},
+        {start:[7,4],target:[4,4]},
+        {start:[7,2],target:[3,2]},
+        {start:[7,6],target:[2,6]},
+        {start:[7,0],target:[1,0]},
+        {start:[6,3],target:[5,4],obstacles:[[5,4]]},
+        {start:[6,2],target:[4,3],obstacles:[[4,3]]},
+        {start:[7,5],target:[4,4],obstacles:[[4,4]]},
+        {start:[7,1],target:[3,2],obstacles:[[3,2]]}
+      ]
+    },
+    {
+      id:"torre", name:"Torre", symbol:"♖", color:"var(--coral)",
+      blurb:"La Torre viaja en línea recta: arriba, abajo o a los lados, ¡tan lejos como quiera!",
+      moves:rookMoves,
+      levels:[
+        {start:[4,4],target:[4,0]},
+        {start:[1,1],target:[6,1]},
+        {start:[0,0],target:[5,5]},
+        {start:[2,6],target:[2,1]},
+        {start:[7,3],target:[0,3]},
+        {start:[0,7],target:[7,0]},
+        {start:[4,4],target:[4,0],obstacles:[[4,2]]},
+        {start:[1,1],target:[1,6],obstacles:[[1,4]]},
+        {start:[0,0],target:[7,7],obstacles:[[4,0],[0,4]]},
+        {start:[7,0],target:[0,7],obstacles:[[3,0],[7,4]]}
+      ]
+    },
+    {
+      id:"alfil", name:"Alfil", symbol:"♗", color:"var(--sky)",
+      blurb:"El Alfil se desliza en diagonal, como en una resbaladilla.",
+      moves:bishopMoves,
+      levels:[
+        {start:[4,4],target:[2,2]},
+        {start:[7,0],target:[3,4]},
+        {start:[0,0],target:[6,0]},
+        {start:[1,6],target:[6,1]},
+        {start:[0,2],target:[5,7]},
+        {start:[0,0],target:[7,5]},
+        {start:[4,4],target:[1,1],obstacles:[[2,2]]},
+        {start:[0,0],target:[6,6],obstacles:[[3,3]]},
+        {start:[7,0],target:[2,5],obstacles:[[5,2]]},
+        {start:[0,2],target:[5,7],obstacles:[[3,5]]}
+      ]
+    },
+    {
+      id:"caballo", name:"Caballo", symbol:"♘", color:"var(--gold)",
+      blurb:"El Caballo salta en forma de L, ¡como un salto de caballito!",
+      moves:knightMoves,
+      levels:[
+        {start:[4,4],target:[2,3]},
+        {start:[0,0],target:[1,2]},
+        {start:[0,0],target:[4,4]},
+        {start:[4,4],target:[6,5]},
+        {start:[2,2],target:[4,1]},
+        {start:[7,7],target:[3,3]},
+        {start:[0,0],target:[0,4],obstacles:[[0,1],[0,2],[0,3]]},
+        {start:[7,7],target:[7,3],obstacles:[[7,4],[7,5],[7,6]]},
+        {start:[2,3],target:[4,4],obstacles:[[3,4],[5,4],[4,3],[4,5]]},
+        {start:[0,0],target:[7,7],obstacles:[[3,3],[4,4],[2,5],[5,2]]}
+      ]
+    },
+    {
+      id:"reina", name:"Reina", symbol:"♕", color:"var(--berry)",
+      blurb:"La Reina es la más poderosa: se mueve recto o en diagonal, ¡a donde quiera!",
+      moves:queenMoves,
+      levels:[
+        {start:[4,4],target:[4,0]},
+        {start:[4,4],target:[1,1]},
+        {start:[0,0],target:[7,3]},
+        {start:[2,2],target:[2,7]},
+        {start:[6,6],target:[1,1]},
+        {start:[0,7],target:[7,0]},
+        {start:[4,4],target:[4,0],obstacles:[[4,2]]},
+        {start:[1,1],target:[6,6],obstacles:[[3,3]]},
+        {start:[0,0],target:[7,7],obstacles:[[4,4]]},
+        {start:[7,0],target:[0,7],obstacles:[[3,4]]}
+      ]
+    },
+    {
+      id:"rey", name:"Rey", symbol:"♔", color:"var(--ink)",
+      blurb:"El Rey camina muy despacito, solo un paso a la vez, ¡pero hacia cualquier lado!",
+      moves:kingMoves,
+      levels:[
+        {start:[4,4],target:[4,3]},
+        {start:[4,4],target:[3,3]},
+        {start:[0,0],target:[3,3]},
+        {start:[4,4],target:[4,6]},
+        {start:[2,2],target:[5,5]},
+        {start:[0,0],target:[0,5]},
+        {start:[4,4],target:[4,2],obstacles:[[4,3]]},
+        {start:[2,2],target:[2,0],obstacles:[[2,1]]},
+        {start:[0,0],target:[0,3],obstacles:[[0,1],[0,2]]},
+        {start:[0,0],target:[0,5],obstacles:[[0,1],[0,2],[0,3],[0,4]]}
+      ]
+    }
+  ];
+
+  function emptyProgressRow(){
+    var row=[];
+    for(var i=0;i<NUM_LEVELS;i++) row.push(false);
+    return row;
+  }
+  function loadProgress(){
+    var def = {};
+    PIECES.forEach(function(p){ def[p.id]=emptyProgressRow(); });
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return def;
+      var parsed = JSON.parse(raw);
+      PIECES.forEach(function(p){
+        if(!Array.isArray(parsed[p.id]) || parsed[p.id].length!==NUM_LEVELS) parsed[p.id]=def[p.id];
+      });
+      return parsed;
+    }catch(e){ return def; }
+  }
+  function saveProgress(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); }catch(e){}
+  }
+
+  var progress = loadProgress();
+
+  var homeEl = document.getElementById("home");
+  var gameEl = document.getElementById("game");
+  var pathEl = document.getElementById("piecePath");
+  var totalStarsEl = document.getElementById("totalStars");
+  var kingdomBanner = document.getElementById("kingdomBanner");
+  var boardEl = document.getElementById("board");
+  var ranksEl = document.getElementById("ranks");
+  var filesEl = document.getElementById("files");
+  var hudGlyph = document.getElementById("hudGlyph");
+  var hudName = document.getElementById("hudName");
+  var roundDots = document.getElementById("roundDots");
+  var pieceStarsEl = document.getElementById("pieceStars");
+  var blurbEl = document.getElementById("blurb");
+  var obstacleNoteEl = document.getElementById("obstacleNote");
+  var hintEl = document.getElementById("hintText");
+  var overlay = document.getElementById("overlay");
+  var overlayTitle = document.getElementById("overlayTitle");
+  var overlayText = document.getElementById("overlayText");
+  var overlayBtn = document.getElementById("overlayBtn");
+  var overlayEmoji = document.getElementById("overlayEmoji");
+  var confettiLayer = document.getElementById("confettiLayer");
+  var confirmModal = document.getElementById("confirmModal");
+
+  var currentPieceIdx = 0;
+  var currentRound = 0;
+  var pos = [0,0];
+  var target = [0,0];
+  var squares = [];
+  var locked = false;
+  var selected = false;
+  var currentObstacles = [];
+
+  var TOTAL_POSSIBLE_STARS = PIECES.length * NUM_LEVELS;
+
+  function totalStarCount(){
+    var total=0;
+    PIECES.forEach(function(p){ total += progress[p.id].filter(Boolean).length; });
+    return total;
+  }
+
+  function renderHome(){
+    var total = totalStarCount();
+    totalStarsEl.textContent = "⭐ " + total + "/" + TOTAL_POSSIBLE_STARS;
+    kingdomBanner.hidden = total < TOTAL_POSSIBLE_STARS;
+
+    pathEl.innerHTML = "";
+    PIECES.forEach(function(piece, idx){
+      var stars = progress[piece.id];
+      var btn = document.createElement("button");
+      btn.className = "piece-node";
+      btn.setAttribute("type","button");
+      var starsHtml = stars.map(function(s){
+        return s ? '<span class="star-on">★</span>' : '<span class="star-off">★</span>';
+      }).join("");
+      btn.innerHTML =
+        '<span class="node-glyph" style="color:'+piece.color+'">'+piece.symbol+'</span>' +
+        '<span class="node-body">' +
+          '<span class="node-name">'+piece.name+'</span>' +
+          '<span class="node-stars">'+starsHtml+'</span>' +
+        '</span>';
+      btn.addEventListener("click", function(){
+        var firstOpen = stars.indexOf(false);
+        goToGame(idx, firstOpen === -1 ? 0 : firstOpen);
+      });
+      pathEl.appendChild(btn);
+    });
+  }
+
+  function showScreen(name){
+    homeEl.hidden = name !== "home";
+    gameEl.hidden = name !== "game";
+  }
+
+  function goToGame(pieceIdx, roundIdx){
+    currentPieceIdx = pieceIdx;
+    currentRound = roundIdx;
+    showScreen("game");
+    startRound();
+  }
+
+  function startRound(){
+    var piece = PIECES[currentPieceIdx];
+    var level = piece.levels[currentRound];
+    pos = level.start.slice();
+    target = level.target.slice();
+    currentObstacles = level.obstacles ? level.obstacles.slice() : [];
+    locked = false;
+    selected = false;
+
+    hudGlyph.textContent = piece.symbol;
+    hudGlyph.style.color = piece.color;
+    hudName.textContent = piece.name;
+    blurbEl.textContent = piece.blurb;
+    updateObstacleNote();
+
+    renderRoundDots();
+    renderPieceStars();
+    buildBoard();
+  }
+
+  function updateObstacleNote(){
+    var piece = PIECES[currentPieceIdx];
+    if(currentRound < OBSTACLE_START){
+      obstacleNoteEl.hidden = true;
+      return;
+    }
+    obstacleNoteEl.hidden = false;
+    if(piece.id === "caballo"){
+      obstacleNoteEl.textContent = "🐴 ¡El Caballo sí puede saltar sobre sus amigos!";
+    }else if(piece.id === "peon"){
+      obstacleNoteEl.textContent = "↘️ El Peón captura en diagonal cuando hay alguien justo ahí.";
+    }else{
+      obstacleNoteEl.textContent = "🧱 Cuidado: no puedes pasar sobre tus amigos.";
+    }
+  }
+
+  function renderRoundDots(){
+    var piece = PIECES[currentPieceIdx];
+    roundDots.innerHTML = "";
+    for(var i=0;i<NUM_LEVELS;i++){
+      var dot = document.createElement("span");
+      dot.className = "round-dot";
+      if(progress[piece.id][i]) dot.className += " done";
+      if(i === currentRound) dot.className += " current";
+      roundDots.appendChild(dot);
+    }
+  }
+
+  function renderPieceStars(){
+    var piece = PIECES[currentPieceIdx];
+    var earned = progress[piece.id].filter(Boolean).length;
+    pieceStarsEl.textContent = "⭐ " + earned + "/" + NUM_LEVELS;
+  }
+
+  function buildBoard(){
+    boardEl.innerHTML = "";
+    squares = [];
+    ranksEl.innerHTML = "";
+    filesEl.innerHTML = "";
+
+    for(var n=8;n>=1;n--){
+      var rSpan = document.createElement("span");
+      rSpan.textContent = n;
+      ranksEl.appendChild(rSpan);
+    }
+    "abcdefgh".split("").forEach(function(ch){
+      var fSpan = document.createElement("span");
+      fSpan.textContent = ch;
+      filesEl.appendChild(fSpan);
+    });
+
+    for(var r=0;r<8;r++){
+      squares[r] = [];
+      for(var c=0;c<8;c++){
+        var sq = document.createElement("button");
+        sq.type = "button";
+        sq.className = "square " + (((r+c)%2===0) ? "light" : "dark");
+        sq.disabled = true;
+        sq.dataset.r = r;
+        sq.dataset.c = c;
+        sq.setAttribute("aria-label","casilla "+r+","+c);
+        var isTargetSq = (r===target[0] && c===target[1]);
+        var isObstacleSq = isObstacle(r,c,currentObstacles);
+        if(isTargetSq && isObstacleSq){
+          sq.className += " capture-target";
+          var cap = document.createElement("span");
+          cap.className = "capture-piece";
+          cap.textContent = "♟";
+          sq.appendChild(cap);
+        }else if(isTargetSq){
+          sq.className += " target";
+          var star = document.createElement("span");
+          star.className = "target-star";
+          star.textContent = "★";
+          sq.appendChild(star);
+        }else if(isObstacleSq){
+          sq.className += " obstacle";
+          var friend = document.createElement("span");
+          friend.className = "obstacle-piece";
+          friend.textContent = "♟";
+          sq.appendChild(friend);
+        }
+        sq.addEventListener("click", onSquareClick);
+        boardEl.appendChild(sq);
+        squares[r][c] = sq;
+      }
+    }
+
+    var piece = PIECES[currentPieceIdx];
+    var token = document.createElement("button");
+    token.type = "button";
+    token.className = "piece-token selectable";
+    token.id = "pieceToken";
+    token.setAttribute("aria-label", "Tocar para ver a dónde puede moverse " + piece.name);
+    token.innerHTML = '<span class="token-glyph" style="color:'+piece.color+'">'+piece.symbol+'</span>';
+    token.addEventListener("click", onTokenClick);
+    boardEl.appendChild(token);
+
+    placeToken();
+    updateHint();
+  }
+
+  function updateHint(){
+    hintEl.textContent = selected
+      ? "Toca una casilla celeste para moverla ✨"
+      : "Toca la pieza para ver a dónde puede ir 👉";
+  }
+
+  function onTokenClick(){
+    if(locked || selected) return;
+    selected = true;
+    document.getElementById("pieceToken").classList.remove("selectable");
+    updateHint();
+    markLegalSquares();
+  }
+
+  function placeToken(){
+    var token = document.getElementById("pieceToken");
+    token.style.transform = "translate(" + (pos[1]*100) + "%, " + (pos[0]*100) + "%)";
+  }
+
+  function clearLegalSquares(){
+    for(var r=0;r<8;r++){
+      for(var c=0;c<8;c++){
+        squares[r][c].classList.remove("legal");
+        squares[r][c].disabled = true;
+      }
+    }
+  }
+
+  function markLegalSquares(){
+    clearLegalSquares();
+    var piece = PIECES[currentPieceIdx];
+    var moves = piece.moves(pos[0], pos[1], currentObstacles);
+    moves.forEach(function(m){
+      var sq = squares[m[0]][m[1]];
+      sq.classList.add("legal");
+      sq.disabled = false;
+    });
+  }
+
+  function onSquareClick(e){
+    if(locked) return;
+    var r = parseInt(e.currentTarget.dataset.r, 10);
+    var c = parseInt(e.currentTarget.dataset.c, 10);
+    if(!e.currentTarget.classList.contains("legal")) return;
+    movePiece(r,c);
+  }
+
+  function movePiece(r,c){
+    pos = [r,c];
+    placeToken();
+    clearLegalSquares();
+    selected = false;
+    updateHint();
+
+    var reached = (r === target[0] && c === target[1]);
+    var delay = reduceMotion ? 0 : 420;
+
+    if(reached){
+      locked = true;
+      setTimeout(onLevelComplete, delay);
+    }else{
+      setTimeout(function(){
+        var token = document.getElementById("pieceToken");
+        if(token) token.classList.add("selectable");
+      }, delay);
+    }
+  }
+
+  function onLevelComplete(){
+    var piece = PIECES[currentPieceIdx];
+    var alreadyDone = progress[piece.id][currentRound];
+    progress[piece.id][currentRound] = true;
+    saveProgress();
+    renderRoundDots();
+    renderPieceStars();
+
+    playChime();
+    spawnConfetti();
+
+    var isLastRound = currentRound === NUM_LEVELS - 1;
+    overlayEmoji.textContent = isLastRound ? "🏆" : "🎉";
+    overlayTitle.textContent = isLastRound ? "¡Dominaste al " + piece.name + "!" : "¡Lo lograste!";
+    overlayText.textContent = alreadyDone ? "¡Repetiste el reto como un campeón!" : "Ganaste una estrella ⭐";
+    overlayBtn.textContent = isLastRound ? "Volver al Reino" : "Siguiente nivel";
+    overlay.hidden = false;
+
+    overlayBtn.onclick = function(){
+      overlay.hidden = true;
+      if(isLastRound){
+        showScreen("home");
+        renderHome();
+      }else{
+        currentRound += 1;
+        startRound();
+      }
+    };
+  }
+
+  function spawnConfetti(){
+    confettiLayer.innerHTML = "";
+    if(reduceMotion) return;
+    var colors = ["#F2A93B","#F0665F","#3F7D5C","#6FB7C9","#B5538C"];
+    for(var i=0;i<22;i++){
+      var piece = document.createElement("span");
+      piece.className = "confetti-piece";
+      piece.style.left = (Math.random()*100) + "%";
+      piece.style.background = colors[Math.floor(Math.random()*colors.length)];
+      piece.style.animationDelay = (Math.random()*0.3) + "s";
+      piece.style.transform = "rotate(" + Math.floor(Math.random()*360) + "deg)";
+      confettiLayer.appendChild(piece);
+    }
+  }
+
+  var audioCtx = null;
+  function playChime(){
+    if(reduceMotion) return;
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      var now = audioCtx.currentTime;
+      [523.25, 659.25, 783.99].forEach(function(freq, i){
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, now + i*0.1);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + i*0.1 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i*0.1 + 0.28);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i*0.1);
+        osc.stop(now + i*0.1 + 0.3);
+      });
+    }catch(e){}
+  }
+
+  document.getElementById("backBtn").addEventListener("click", function(){
+    showScreen("home");
+    renderHome();
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", function(){
+    confirmModal.hidden = false;
+  });
+  document.getElementById("confirmNo").addEventListener("click", function(){
+    confirmModal.hidden = true;
+  });
+  document.getElementById("confirmYes").addEventListener("click", function(){
+    PIECES.forEach(function(p){ progress[p.id] = emptyProgressRow(); });
+    saveProgress();
+    confirmModal.hidden = true;
+    renderHome();
+  });
+
+  renderHome();
+})();
+</script>
